@@ -19,6 +19,10 @@ android {
         targetSdk = 35
         versionCode = (project.property("APP_VERSION_CODE") as String).toInt()
         versionName = project.property("APP_VERSION_NAME") as String
+        // Adres serwera gry i Web Client ID Google (publiczne, nie sekrety); nadpisz: -PWS_URL=... -PGOOGLE_WEB_CLIENT_ID=...
+        ndk { abiFilters += "arm64-v8a" } // MediaPipe ma duże biblioteki natywne; telefony są arm64
+        buildConfigField("String", "WS_URL", "\"${project.property("WS_URL")}\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${project.property("GOOGLE_WEB_CLIENT_ID")}\"")
     }
 
     signingConfigs {
@@ -43,7 +47,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    androidResources { noCompress += "tflite" }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 
@@ -54,5 +59,23 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.okhttp)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
+    implementation(libs.camerax.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.view)
+    implementation(libs.mediapipe.vision)
     testImplementation(libs.junit)
+    testImplementation(libs.json)
 }
+
+// Model detekcji nie jest w gicie: bez niego build kończy się jasnym błędem (pobierz: scripts/fetch_model.sh)
+val checkModel by tasks.registering {
+    val model = file("src/main/assets/efficientdet_lite0.tflite")
+    doLast { if (!model.exists()) throw GradleException("Brak modelu detekcji. Uruchom: scripts/fetch_model.sh") }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(checkModel) }
