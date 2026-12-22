@@ -1,7 +1,6 @@
 package pl.shooter.app
 
-import android.app.Activity
-import androidx.credentials.exceptions.GetCredentialCancellationException
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -11,7 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import pl.shooter.app.auth.GoogleAuth
+import net.openid.appauth.AuthorizationService
+import pl.shooter.app.auth.CognitoAuth
 import pl.shooter.app.game.Msg
 import pl.shooter.app.game.Screen
 import pl.shooter.app.game.UiState
@@ -38,23 +38,30 @@ class GameViewModel : ViewModel() {
         }
     }
 
-    fun signIn(activity: Activity) {
-        if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) {
+    /** Wywołaj przed otwarciem okna logowania; false = brak konfiguracji (komunikat ustawiony). */
+    fun beginLogin(): Boolean {
+        if (!CognitoAuth.configured) {
             _state.update { it.copy(message = "brak_konfiguracji") }
-            return
+            return false
         }
         _state.update { it.copy(busy = true, message = null) }
+        return true
+    }
+
+    fun loginCancelled() = _state.update { it.copy(busy = false) }
+
+    fun loginFailed() = _state.update { it.copy(busy = false, message = "login") }
+
+    fun onAuthResult(service: AuthorizationService, data: Intent) {
         viewModelScope.launch {
-            try {
-                val token = GoogleAuth.idToken(activity, BuildConfig.GOOGLE_WEB_CLIENT_ID)
-                client.connect(token)
+            val token = try {
+                CognitoAuth.accessToken(service, data)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: GetCredentialCancellationException) {
-                _state.update { it.copy(busy = false) } // użytkownik zamknął okno logowania
             } catch (e: Exception) {
-                _state.update { it.copy(busy = false, message = "google") }
+                null
             }
+            if (token == null) _state.update { it.copy(busy = false, message = "login") } else client.connect(token)
         }
     }
 

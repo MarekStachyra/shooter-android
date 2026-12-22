@@ -1,13 +1,12 @@
 import json
 import os
-import urllib.parse
-import urllib.request
 import uuid
 from decimal import Decimal
 
 import boto3
 from botocore.exceptions import ClientError
 
+from auth import verify_token
 from shooter import Game, parse_body
 from stores import DynamoStore
 
@@ -38,25 +37,9 @@ def send(conn_id, msg):
         raise
 
 
-def verify_google(token):
-    """Zwraca `sub` konta Google, jeśli token jest ważny i wydany dla naszej aplikacji."""
-    client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
-    if not client_id or not token or len(token) > 4096:
-        return None
-    try:
-        url = "https://oauth2.googleapis.com/tokeninfo?" + urllib.parse.urlencode({"id_token": token})
-        with urllib.request.urlopen(url, timeout=5) as r:
-            d = json.load(r)
-    except Exception:
-        return None
-    if d.get("aud") != client_id or d.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
-        return None
-    return d.get("sub")
-
-
 def lambda_handler(event, _ctx):
     rc = event["requestContext"]
-    g = Game(rc["connectionId"], DynamoStore(_table), send, verify_google, lambda: uuid.uuid4().hex[:12])
+    g = Game(rc["connectionId"], DynamoStore(_table), send, verify_token, lambda: uuid.uuid4().hex[:12])
     try:
         g.handle(rc["routeKey"], parse_body(event.get("body")))
     except Exception:
