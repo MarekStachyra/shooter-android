@@ -9,3 +9,5 @@ keystore.properties
 *.keystore
 dist/
 app/src/main/assets/*.tflite
+__pycache__/
+*.pyc
