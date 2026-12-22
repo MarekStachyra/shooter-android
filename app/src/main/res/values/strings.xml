@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Shooter</string>
+    <string name="start_title">Shooter</string>
+    <string name="start_subtitle">Laserowa gra na telefony</string>
+</resources>
