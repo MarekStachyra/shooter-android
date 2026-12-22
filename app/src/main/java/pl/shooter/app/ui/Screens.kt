@@ -1,6 +1,9 @@
 package pl.shooter.app.ui
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,13 +37,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pl.shooter.app.GameViewModel
+import net.openid.appauth.AuthorizationService
 import pl.shooter.app.R
+import pl.shooter.app.auth.CognitoAuth
 import pl.shooter.app.game.UiState
 
 @StringRes
 fun messageRes(code: String): Int = when (code) {
     "brak_konfiguracji" -> R.string.err_brak_konfiguracji
-    "google" -> R.string.err_google
+    "login" -> R.string.err_login
     "auth" -> R.string.err_auth
     "inna_sesja" -> R.string.err_inna_sesja
     "polaczenie" -> R.string.err_polaczenie
@@ -66,7 +72,13 @@ fun MessageText(code: String?) {
 
 @Composable
 fun LoginScreen(s: UiState, vm: GameViewModel) {
-    val activity = LocalContext.current as Activity
+    val context = LocalContext.current
+    val service = remember { AuthorizationService(context) }
+    DisposableEffect(service) { onDispose { service.dispose() } }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val data = r.data
+        if (r.resultCode == Activity.RESULT_OK && data != null) vm.onAuthResult(service, data) else vm.loginCancelled()
+    }
     ScreenColumn {
         Text(stringResource(R.string.login_title), style = MaterialTheme.typography.displayMedium)
         Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 32.dp))
@@ -74,7 +86,15 @@ fun LoginScreen(s: UiState, vm: GameViewModel) {
             CircularProgressIndicator()
             Text(stringResource(R.string.logging_in), modifier = Modifier.padding(top = 12.dp))
         } else {
-            BigButton(stringResource(R.string.login_button), { vm.signIn(activity) })
+            BigButton(stringResource(R.string.login_button), {
+                if (vm.beginLogin()) {
+                    try {
+                        launcher.launch(CognitoAuth.requestIntent(service))
+                    } catch (e: ActivityNotFoundException) { // brak przeglądarki / Custom Tabs
+                        vm.loginFailed()
+                    }
+                }
+            })
         }
         MessageText(s.message)
     }

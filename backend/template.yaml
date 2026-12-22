@@ -1,10 +1,15 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: shooter-android - backend gry (WebSocket API + Lambda + DynamoDB)
 Parameters:
-  GoogleClientId:
+  CognitoDomain:
     Type: String
     Default: ''
-    Description: Web OAuth Client ID Google (audience tokenu ID); puste = logowanie wyłączone
+    AllowedPattern: '^[a-z0-9.-]*$'
+    Description: Domena Hosted UI puli Cognito (np. umowmi.auth.eu-north-1.amazoncognito.com); puste = logowanie wyłączone
+  CognitoClientId:
+    Type: String
+    Default: ''
+    Description: ID klienta aplikacji shooter-android w puli Cognito (publiczny identyfikator)
 Resources:
   Table:
     Type: AWS::DynamoDB::Table
@@ -49,7 +54,8 @@ Resources:
       Environment:
         Variables:
           TABLE: !Ref Table
-          GOOGLE_CLIENT_ID: !Ref GoogleClientId
+          COGNITO_DOMAIN: !Ref CognitoDomain
+          COGNITO_CLIENT_ID: !Ref CognitoClientId
           API_ENDPOINT: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod
   Integration:
     Type: AWS::ApiGatewayV2::Integration

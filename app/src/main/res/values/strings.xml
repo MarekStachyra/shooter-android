@@ -32,8 +32,8 @@
     <string name="result_lost">Przegrałeś. Wygrywa: %1$s</string>
     <string name="result_none">Runda zakończona bez zwycięzcy.</string>
     <string name="result_back">Wróć do lobby</string>
-    <string name="err_brak_konfiguracji">Logowanie Google nie jest jeszcze skonfigurowane (brak GOOGLE_WEB_CLIENT_ID).</string>
-    <string name="err_google">Nie udało się zalogować przez Google.</string>
+    <string name="err_brak_konfiguracji">Logowanie nie jest skonfigurowane (brak COGNITO_DOMAIN / COGNITO_CLIENT_ID).</string>
+    <string name="err_login">Nie udało się zalogować. Sprawdź internet i przeglądarkę, spróbuj ponownie.</string>
     <string name="err_auth">Logowanie odrzucone przez serwer. Spróbuj ponownie.</string>
     <string name="err_inna_sesja">Zalogowano na innym urządzeniu.</string>
     <string name="err_polaczenie">Połączenie z serwerem zostało przerwane.</string>
