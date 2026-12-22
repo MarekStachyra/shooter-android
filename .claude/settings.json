@@ -1,0 +1,81 @@
+{
+  "model": "sonnet",
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew testDebugUnitTest*)",
+      "Bash(./gradlew assembleDebug*)",
+      "Bash(./gradlew clean*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(grep *)",
+      "Bash(.claude/hooks/review.sh --mark)",
+      "Bash(scripts/check_env.sh*)",
+      "Bash(adb devices*)",
+      "Bash(adb reverse*)"
+    ],
+    "ask": [
+      "Bash(./scripts/release.sh*)",
+      "Bash(scripts/release.sh*)",
+      "Bash(./scripts/upload_apk.sh*)",
+      "Bash(scripts/upload_apk.sh*)",
+      "Bash(aws s3*)",
+      "Bash(aws cloudfront*)"
+    ],
+    "deny": [
+      "Bash(git push*--force*)",
+      "Bash(git push*-f *)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git branch -D*)",
+      "Bash(git checkout -- *)",
+      "Read(./keystore.properties)",
+      "Read(./*.jks)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/no-main.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/test.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/review.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/check_env.sh --quiet"
+          }
+        ]
+      }
+    ]
+  }
+}
